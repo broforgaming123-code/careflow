@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="CareFlow">
+  <defs>
+    <linearGradient id="cf-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#11857C"/>
+      <stop offset="100%" stop-color="#0B5E58"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#cf-bg)"/>
+  <!-- Subtle inner border sheen -->
+  <rect x="10" y="10" width="492" height="492" rx="106" fill="none" stroke="#5EEAD4" stroke-opacity="0.18" stroke-width="4"/>
+  <!-- Minimal rounded medical cross -->
+  <rect x="210" y="116" width="92" height="280" rx="28" fill="#FFFFFF"/>
+  <rect x="116" y="210" width="280" height="92" rx="28" fill="#FFFFFF"/>
+  <!-- Soft-mint CareFlow pulse/flow accent -->
+  <path d="M 326 376 C 358 376 382 352 382 320" fill="none" stroke="#5EEAD4" stroke-width="26" stroke-linecap="round"/>
+  <circle cx="382" cy="146" r="24" fill="#5EEAD4"/>
+</svg>

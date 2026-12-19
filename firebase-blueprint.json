@@ -1,0 +1,270 @@
+{
+  "entities": {
+    "Patient": {
+      "title": "Patient",
+      "description": "A patient receiving home nursing or caretaker services from the bureau.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "address": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "dutyType": { "type": "string", "enum": ["day", "night", "24h_one", "24h_two"] },
+        "serviceStartDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "serviceEndDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "billingMethod": { "type": "string", "enum": ["calendar_days", "service_days"] },
+        "dailyRate": { "type": "number" },
+        "rateHistory": { "type": "array", "description": "Bounded historical daily rates (max 20 entries)." },
+        "status": { "type": "string", "enum": ["Active", "Completed", "On Hold"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "phone", "address", "dutyType", "serviceStartDate", "billingMethod", "dailyRate", "rateHistory", "status", "createdAt", "updatedAt"]
+    },
+    "Worker": {
+      "title": "Worker",
+      "description": "A nurse or caretaker registered with the bureau. Worker address is intentionally never collected.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "designation": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "upiId": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["Active", "Available", "Inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "phone", "designation", "status", "createdAt", "updatedAt"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "A regular worker assignment linked to a patient and shift, preserving full history.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shift": { "type": "string", "enum": ["Day", "Night", "24 Hours"] },
+        "startDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "endDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "dailyWage": { "type": "number" },
+        "wageHistory": { "type": "array", "description": "Bounded historical daily wages (max 20 entries)." },
+        "billingRate": { "type": "number", "description": "Optional per-shift patient billing rate for independent Day/Night shift billing." },
+        "billingRateHistory": { "type": "array", "description": "Bounded historical per-shift patient billing rates (max 20 entries)." },
+        "status": { "type": "string", "enum": ["Active", "Ended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "workerId", "shift", "startDate", "dailyWage", "wageHistory", "status", "createdAt", "updatedAt"]
+    },
+    "AttendanceException": {
+      "title": "AttendanceException",
+      "description": "Explicit absence record; attendance defaults to Present for active assignment days.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignmentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["Absent"] },
+        "reason": { "type": "string", "maxLength": 200 },
+        "replacementId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "assignmentId", "workerId", "date", "status", "createdAt"]
+    },
+    "Replacement": {
+      "title": "Replacement",
+      "description": "Temporary replacement worker coverage during a regular worker's absence.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "originalAssignmentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "originalWorkerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "replacementWorkerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "replacementWorkerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "replacementWorkerPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "replacementWorkerDesignation": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "shift": { "type": "string", "enum": ["Day", "Night", "24 Hours"] },
+        "startDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "endDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "days": { "type": "number" },
+        "dailyWage": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "originalAssignmentId", "originalWorkerId", "replacementWorkerId", "replacementWorkerName", "replacementWorkerPhone", "replacementWorkerDesignation", "shift", "startDate", "endDate", "days", "dailyWage", "createdAt"]
+    },
+    "WorkerPayment": {
+      "title": "WorkerPayment",
+      "description": "Individual worker payment record for a specific payment period.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "patientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "assignmentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "replacementId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isReplacement": { "type": "boolean" },
+        "shift": { "type": "string", "enum": ["Day", "Night", "24 Hours"] },
+        "periodKey": { "type": "string", "maxLength": 12, "pattern": "^\\d{4}-\\d{2}-P[12]$" },
+        "periodLabel": { "type": "string", "maxLength": 60 },
+        "dailyWage": { "type": "number" },
+        "presentDays": { "type": "number" },
+        "absentDays": { "type": "number" },
+        "grossAmount": { "type": "number" },
+        "deductionAmount": { "type": "number" },
+        "payableAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Paid"] },
+        "paidDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "paymentMethod": { "type": "string", "maxLength": 40 },
+        "upiRef": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workerId", "workerName", "patientId", "patientName", "isReplacement", "shift", "periodKey", "periodLabel", "dailyWage", "presentDays", "absentDays", "grossAmount", "deductionAmount", "payableAmount", "status", "createdAt", "updatedAt"]
+    },
+    "PatientPayment": {
+      "title": "PatientPayment",
+      "description": "Patient billing and payment tracking for a specific payment period.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "periodKey": { "type": "string", "maxLength": 12, "pattern": "^\\d{4}-\\d{2}-P[12]$" },
+        "periodLabel": { "type": "string", "maxLength": 60 },
+        "billedDays": { "type": "number" },
+        "dailyRate": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Paid", "Pending", "Partially Paid", "Overdue"] },
+        "paidDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "paymentMode": { "type": "string", "maxLength": 40 },
+        "invoiceNumber": { "type": "string", "maxLength": 40 },
+        "receivingUpiId": { "type": "string", "maxLength": 100 },
+        "receivingAccountName": { "type": "string", "maxLength": 100 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "patientName", "periodKey", "periodLabel", "billedDays", "dailyRate", "totalAmount", "paidAmount", "status", "createdAt", "updatedAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Immutable finalized billing invoice snapshot for a patient and payment period.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "patientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "periodKey": { "type": "string", "maxLength": 12, "pattern": "^\\d{4}-\\d{2}-P[12]$" },
+        "periodLabel": { "type": "string", "maxLength": 60 },
+        "billingMethod": { "type": "string", "enum": ["calendar_days", "service_days"] },
+        "totalDays": { "type": "number" },
+        "dailyRate": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Paid", "Pending", "Partially Paid", "Overdue"] },
+        "invoiceStatus": { "type": "string", "enum": ["Draft", "Unpaid", "Partially Paid", "Paid"] },
+        "issuedDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "dutyStart": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "dutyEnd": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "lineItems": { "type": "array", "description": "Frozen service rows billed on this invoice." },
+        "amountInWords": { "type": "string", "maxLength": 240 },
+        "billedBy": { "type": "object", "description": "Frozen bureau profile snapshot at invoice generation time." },
+        "billedTo": { "type": "object", "description": "Frozen patient billing details snapshot at invoice generation time." },
+        "paidDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "paymentMode": { "type": "string", "maxLength": 40 },
+        "receivingUpiId": { "type": "string", "maxLength": 100 },
+        "receivingAccountName": { "type": "string", "maxLength": 100 },
+        "finalizedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "invoiceNumber", "patientId", "periodKey", "periodLabel", "billingMethod", "totalDays", "dailyRate", "totalAmount", "paidAmount", "status", "issuedDate", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Dismissible or persisted bureau notification / reminder record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["payment_reminder", "absence", "replacement", "overdue"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "type", "title", "message", "date", "read", "createdAt"]
+    },
+    "BureauSettings": {
+      "title": "BureauSettings",
+      "description": "Nursing bureau profile and invoicing/UPI preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bureauName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "bureauPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "bureauAddress": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "bureauEmail": { "type": "string", "maxLength": 120 },
+        "bureauLogoUrl": { "type": "string" },
+        "bureauUpiId": { "type": "string", "maxLength": 100 },
+        "paymentAccounts": { "type": "array", "description": "Configured bureau receiving UPI accounts for incoming patient payments (max 10)." },
+        "nextInvoiceNumber": { "type": "number" },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "seeded": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "bureauName", "bureauPhone", "bureauAddress", "ownerName", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/patients/{patientId}": {
+      "schema": { "$ref": "#/entities/Patient" },
+      "description": "Patients managed by the bureau owner."
+    },
+    "/workers/{workerId}": {
+      "schema": { "$ref": "#/entities/Worker" },
+      "description": "Workers managed by the bureau owner."
+    },
+    "/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/Assignment" },
+      "description": "Worker-to-patient shift assignments with preserved wage history."
+    },
+    "/attendanceExceptions/{exceptionId}": {
+      "schema": { "$ref": "#/entities/AttendanceException" },
+      "description": "Explicit absence records (default is Present)."
+    },
+    "/replacements/{replacementId}": {
+      "schema": { "$ref": "#/entities/Replacement" },
+      "description": "Temporary replacement assignments linked to an original assignment."
+    },
+    "/workerPayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/WorkerPayment" },
+      "description": "Individual worker payment records per payment period."
+    },
+    "/patientPayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PatientPayment" },
+      "description": "Patient billing and payment records per payment period."
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Generated invoice snapshots per patient and period."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Bureau reminders and alerts."
+    },
+    "/settings/{settingsId}": {
+      "schema": { "$ref": "#/entities/BureauSettings" },
+      "description": "Bureau owner settings (doc ID matches owner UID)."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "CareFlow — Nursing Services Bureau Management",
+  "description": "Manage nursing bureau patients, workers, daily attendance, replacements, wages, billing, invoices, payments, and profit.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

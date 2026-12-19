@@ -1,0 +1,184 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isAuthorizedOwner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'bro.for.gaming123@gmail.com';
+    }
+
+    function isOwnerDoc() {
+      return isAuthorizedOwner() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /patients/{patientId} {
+      allow read: if isOwnerDoc();
+      allow create: if isAuthorizedOwner()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 120
+        && request.resource.data.dutyType in ['day', 'night', '24h_one', '24h_two']
+        && request.resource.data.billingMethod in ['calendar_days', 'service_days']
+        && request.resource.data.dailyRate is number && request.resource.data.dailyRate >= 0
+        && request.resource.data.status in ['Active', 'Completed', 'On Hold']
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwnerDoc()
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.dailyRate is number && request.resource.data.dailyRate >= 0
+        && request.resource.data.status in ['Active', 'Completed', 'On Hold'];
+      allow delete: if false;
+    }
+
+    match /workers/{workerId} {
+      allow read: if isOwnerDoc();
+      allow create: if isAuthorizedOwner()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 120
+        && request.resource.data.status in ['Active', 'Available', 'Inactive']
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwnerDoc()
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.status in ['Active', 'Available', 'Inactive'];
+      allow delete: if false;
+    }
+
+    match /assignments/{assignmentId} {
+      allow read: if isOwnerDoc();
+      allow create: if isAuthorizedOwner()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.shift in ['Day', 'Night', '24 Hours']
+        && request.resource.data.dailyWage is number && request.resource.data.dailyWage >= 0
+        && request.resource.data.status in ['Active', 'Ended']
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwnerDoc()
+        && resource.data.status == 'Active'
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.status in ['Active', 'Ended'];
+      allow delete: if false;
+    }
+
+    match /attendanceExceptions/{exceptionId} {
+      allow read: if isOwnerDoc();
+      allow create: if isAuthorizedOwner()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'Absent'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwnerDoc()
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reason', 'replacementId']);
+      allow delete: if isOwnerDoc()
+        && (!('replacementId' in resource.data) || resource.data.replacementId == '');
+    }
+
+    match /replacements/{replacementId} {
+      allow read: if isOwnerDoc();
+      allow create: if isAuthorizedOwner()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.shift in ['Day', 'Night', '24 Hours']
+        && request.resource.data.days is number && request.resource.data.days >= 1 && request.resource.data.days <= 31
+        && request.resource.data.dailyWage is number && request.resource.data.dailyWage >= 0
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /workerPayments/{paymentId} {
+      allow read: if isOwnerDoc();
+      allow create: if isAuthorizedOwner()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status in ['Pending', 'Paid']
+        && request.resource.data.payableAmount is number && request.resource.data.payableAmount >= 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwnerDoc()
+        && resource.data.status != 'Paid'
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.status in ['Pending', 'Paid'];
+      allow delete: if false;
+    }
+
+    match /patientPayments/{paymentId} {
+      allow read: if isOwnerDoc();
+      allow create: if isAuthorizedOwner()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.totalAmount is number && request.resource.data.totalAmount >= 0
+        && request.resource.data.paidAmount is number && request.resource.data.paidAmount >= 0
+        && request.resource.data.status in ['Paid', 'Pending', 'Partially Paid', 'Overdue']
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwnerDoc()
+        && resource.data.status != 'Paid'
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.status in ['Paid', 'Pending', 'Partially Paid', 'Overdue'];
+      allow delete: if false;
+    }
+
+    match /invoices/{invoiceId} {
+      allow read: if isOwnerDoc();
+      allow create: if isAuthorizedOwner()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.invoiceNumber is string && request.resource.data.invoiceNumber.size() >= 1 && request.resource.data.invoiceNumber.size() <= 40
+        && request.resource.data.totalAmount is number && request.resource.data.totalAmount >= 0
+        && request.resource.data.paidAmount is number && request.resource.data.paidAmount >= 0
+        && request.resource.data.status in ['Paid', 'Pending', 'Partially Paid', 'Overdue']
+        && request.resource.data.createdAt == request.time;
+      // Only payment settlement fields may update on unpaid/partial invoices; frozen billing snapshot is immutable
+      allow update: if isOwnerDoc()
+        && resource.data.status != 'Paid'
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.paidAmount is number && request.resource.data.paidAmount >= 0
+        && request.resource.data.status in ['Paid', 'Pending', 'Partially Paid', 'Overdue']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'paidAmount', 'status', 'invoiceStatus', 'paidDate', 'paymentMode',
+          'receivingUpiId', 'receivingAccountName', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isOwnerDoc();
+      allow create: if isAuthorizedOwner()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwnerDoc()
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if isOwnerDoc();
+    }
+
+    match /settings/{settingsId} {
+      allow get: if settingsId == request.auth.uid && isOwnerDoc();
+      allow list: if isOwnerDoc();
+      allow create: if isAuthorizedOwner()
+        && settingsId == request.auth.uid
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow update: if settingsId == request.auth.uid
+        && isOwnerDoc()
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}
